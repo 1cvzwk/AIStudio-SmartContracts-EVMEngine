@@ -78,6 +78,12 @@ jobs:
               dependency_marker + '                "META-INF/INDEX.LIST",\n',
               1,
           ))
+
+          navigation = Path("SolForgeStudio/app/src/main/java/com/solforge/studio/ui/StudioNavigation.kt")
+          text = navigation.read_text()
+          if text.count("Icons.Default.Sparkles") != 1:
+              raise SystemExit("Could not uniquely locate the unsupported Sparkles icon.")
+          navigation.write_text(text.replace("Icons.Default.Sparkles", "Icons.Default.AutoAwesome", 1))
           PY
           git add -A
           git commit -m "Unpack Android project from main"

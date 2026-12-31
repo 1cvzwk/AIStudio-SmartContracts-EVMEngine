@@ -41,8 +41,13 @@ jobs:
       - name: Create unpacked branch two
         run: |
           git switch --create two origin/main
-          unzip -o SolForgeStudio-Android-Kotlin.zip -d .
-          rm SolForgeStudio-Android-Kotlin.zip
+          archives=( *.zip )
+          if [ "${#archives[@]}" -ne 1 ] || [ ! -f "${archives[0]}" ]; then
+            echo "Expected exactly one zip package in main; found ${#archives[@]}."
+            exit 1
+          fi
+          unzip -o "${archives[0]}" -d .
+          rm "${archives[0]}"
           sed -i 's/web3j = "4.12.0-android"/web3j = "4.12.3"/' SolForgeStudio/gradle/libs.versions.toml
           sed -i '/            excludes += setOf(/i\            pickFirsts += setOf(\n                "META-INF/FastDoubleParser-*",\n                "META-INF/io.netty.versions.properties"\n            )' SolForgeStudio/app/build.gradle.kts
           sed -i '/                "META-INF\\/DEPENDENCIES",/a\\                "META-INF/INDEX.LIST",' SolForgeStudio/app/build.gradle.kts

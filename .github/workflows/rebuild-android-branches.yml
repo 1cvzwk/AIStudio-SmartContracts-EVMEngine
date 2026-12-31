@@ -1,0 +1,79 @@
+name: Rebuild Android branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Delete every branch except main and rebuild two and three
+        type: choice
+        required: true
+        options:
+          - "Run cleanup and rebuild"
+          - "Cancel"
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    if: inputs.confirm == 'Run cleanup and rebuild'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Remove all remote branches except main
+        run: |
+          while IFS= read -r branch; do
+            [ -n "$branch" ] || continue
+            [ "$branch" = "main" ] && continue
+            git push origin --delete "$branch"
+          done < <(git ls-remote --heads origin | sed 's#.*refs/heads/##')
+
+      - name: Create unpacked branch two
+        run: |
+          git switch --create two origin/main
+          unzip -o SolForgeStudio-Android-Kotlin.zip -d .
+          rm SolForgeStudio-Android-Kotlin.zip
+          sed -i 's/web3j = "4.12.0-android"/web3j = "4.12.3"/' SolForgeStudio/gradle/libs.versions.toml
+          sed -i '/            excludes += setOf(/i\            pickFirsts += setOf(\n                "META-INF/FastDoubleParser-*",\n                "META-INF/io.netty.versions.properties"\n            )' SolForgeStudio/app/build.gradle.kts
+          sed -i '/                "META-INF\\/DEPENDENCIES",/a\\                "META-INF/INDEX.LIST",' SolForgeStudio/app/build.gradle.kts
+          git add -A
+          git commit -m "Unpack Android project from main"
+          git push --force origin two
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: SolForgeStudio
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Publish APK on branch three
+        run: |
+          git switch --create three two
+          cp SolForgeStudio/app/build/outputs/apk/debug/app-debug.apk SolForgeStudio-Android-debug.apk
+          git add SolForgeStudio-Android-debug.apk
+          git commit -m "Add latest Android debug APK"
+          git push --force origin three

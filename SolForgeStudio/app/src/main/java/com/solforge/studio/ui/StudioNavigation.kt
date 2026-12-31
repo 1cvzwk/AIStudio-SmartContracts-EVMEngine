@@ -51,6 +51,13 @@ fun SolForgeStudioApp(viewModel: SolForgeStudioViewModel) {
     val ui by viewModel.ui.collectAsState()
     val context = LocalContext.current
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var audioBrowserInitialized by rememberSaveable {
+        mutableStateOf(ui.activeTab == StudioTab.AUDIO)
+    }
+
+    LaunchedEffect(ui.activeTab) {
+        if (ui.activeTab == StudioTab.AUDIO) audioBrowserInitialized = true
+    }
 
     SolForgeTheme {
         Box(modifier = Modifier.fillMaxSize().background(DarkBg)) {
@@ -103,6 +110,9 @@ fun SolForgeStudioApp(viewModel: SolForgeStudioViewModel) {
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
+                    if (audioBrowserInitialized) {
+                        AudioBrowserScreen(visible = ui.activeTab == StudioTab.AUDIO)
+                    }
                     when (ui.activeTab) {
                         StudioTab.WORKSPACE -> WorkspaceScreen(ui, viewModel, context)
                         StudioTab.GENERATE -> GenerateScreen(ui, viewModel, context)
@@ -110,7 +120,7 @@ fun SolForgeStudioApp(viewModel: SolForgeStudioViewModel) {
                         StudioTab.DEPLOY -> DeployScreen(ui, viewModel, context)
                         StudioTab.WALLET -> WalletScreen(ui, viewModel, context)
                         StudioTab.GOOGLE_AI -> GoogleAiStudioScreen(ui, viewModel, context)
-                        StudioTab.AUDIO -> AudioBrowserScreen()
+                        StudioTab.AUDIO -> Unit
                     }
                 }
             }

@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.View
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
@@ -50,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +76,7 @@ private data class AudioBrowserTab(
 )
 
 @Composable
-fun AudioBrowserScreen() {
+fun AudioBrowserScreen(visible: Boolean = true) {
     val context = LocalContext.current
     val preferences = remember(context) {
         context.getSharedPreferences("audio_browser", Context.MODE_PRIVATE)
@@ -104,6 +107,13 @@ fun AudioBrowserScreen() {
     }
     var selectedTabId by rememberSaveable { mutableStateOf("soundcloud") }
     val selectedTab = tabs.firstOrNull { it.id == selectedTabId } ?: tabs.first()
+    var accountTabId by rememberSaveable { mutableStateOf<String?>(null) }
+    val showingGoogleAccount = accountTabId == selectedTab.id
+    val selectedUrl = if (showingGoogleAccount) {
+        "https://accounts.google.com/"
+    } else {
+        selectedTab.url
+    }
     var keepAliveEnabled by remember { mutableStateOf(AudioKeepAliveService.isRunning) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     val activeWebView = webView.takeIf { selectedTab.isSoundCloud || multiProfileSupported }
@@ -137,6 +147,7 @@ fun AudioBrowserScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = if (visible) 1f else 0f }
             .background(DarkBg)
     ) {
         Row(
@@ -162,6 +173,20 @@ fun AudioBrowserScreen() {
             }
             IconButton(onClick = { activeWebView?.reload() }, enabled = activeWebView != null) {
                 Icon(Icons.Default.Refresh, contentDescription = "Reload", tint = TextMuted)
+            }
+            OutlinedButton(
+                enabled = selectedTab.isSoundCloud || multiProfileSupported,
+                onClick = {
+                    accountTabId = if (showingGoogleAccount) null else selectedTab.id
+                }
+            ) {
+                Icon(
+                    Icons.Default.ManageAccounts,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (showingGoogleAccount) "Site" else "Google account")
             }
         }
 
@@ -208,7 +233,11 @@ fun AudioBrowserScreen() {
                     fontSize = 11.sp
                 )
                 Text(
-                    "One SoundCloud view stays loaded while you switch tabs. Google may block embedded sign-in.",
+                    if (multiProfileSupported) {
+                        "Each tab has its own cookies. Android may stop background apps; Google can restrict embedded sign-in."
+                    } else {
+                        "Suno tabs need WebView profile support. Android may stop background apps."
+                    },
                     color = TextMuted,
                     fontSize = 10.sp
                 )
@@ -263,7 +292,7 @@ fun AudioBrowserScreen() {
             key("soundcloud-webview") {
                 AudioSiteWebView(
                     profileName = if (multiProfileSupported) "soundcloud-main" else Profile.DEFAULT_PROFILE_NAME,
-                    url = "https://m.soundcloud.com/cvzwk",
+                    url = if (selectedTab.isSoundCloud) selectedUrl else "https://m.soundcloud.com/cvzwk",
                     visible = selectedTab.isSoundCloud,
                     profileApiSupported = multiProfileSupported,
                     onViewCreated = { webView = it },
@@ -275,7 +304,7 @@ fun AudioBrowserScreen() {
                     key(selectedTab.id) {
                         AudioSiteWebView(
                             profileName = selectedTab.profileName,
-                            url = selectedTab.url,
+                            url = selectedUrl,
                             visible = true,
                             profileApiSupported = true,
                             onViewCreated = { webView = it },
@@ -310,6 +339,10 @@ private fun AudioSiteWebView(
                 }
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.safeBrowsingEnabled = true
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.setSupportMultipleWindows(false)
                 settings.mediaPlaybackRequiresUserGesture = true
@@ -324,12 +357,17 @@ private fun AudioSiteWebView(
                     }
                 }
                 visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                tag = url
                 onViewCreated(this)
                 loadUrl(url)
             }
         },
         update = { view ->
             view.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+            if (view.tag != url) {
+                view.tag = url
+                view.loadUrl(url)
+            }
             if (visible) onViewCreated(view)
         },
         onRelease = { view ->

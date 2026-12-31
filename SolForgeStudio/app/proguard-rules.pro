@@ -1,0 +1,6 @@
+-keep class org.web3j.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class com.google.firebase.** { *; }
+-keep class androidx.credentials.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**

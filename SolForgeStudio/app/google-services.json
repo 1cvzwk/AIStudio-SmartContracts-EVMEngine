@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "103358194435",
+    "project_id": "gen-lang-client-0329719529",
+    "storage_bucket": "gen-lang-client-0329719529.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:103358194435:web:7907ec31d3498c6d463f36",
+        "android_client_info": {
+          "package_name": "com.solforge.studio"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "103358194435-q13tp2fm5ejmqhkbfnpobi1t7qkjm3k9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCltmavnPL-NE0Vrk04Ii2LSuYFPJL14k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "103358194435-q13tp2fm5ejmqhkbfnpobi1t7qkjm3k9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

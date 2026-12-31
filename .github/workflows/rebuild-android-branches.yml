@@ -48,9 +48,37 @@ jobs:
           fi
           unzip -o "${archives[0]}" -d .
           rm "${archives[0]}"
-          sed -i 's/web3j = "4.12.0-android"/web3j = "4.12.3"/' SolForgeStudio/gradle/libs.versions.toml
-          sed -i '/            excludes += setOf(/i\            pickFirsts += setOf(\n                "META-INF/FastDoubleParser-*",\n                "META-INF/io.netty.versions.properties"\n            )' SolForgeStudio/app/build.gradle.kts
-          sed -i '/                "META-INF\\/DEPENDENCIES",/a\\                "META-INF/INDEX.LIST",' SolForgeStudio/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+
+          versions = Path("SolForgeStudio/gradle/libs.versions.toml")
+          text = versions.read_text()
+          if 'web3j = "4.12.0-android"' not in text:
+              raise SystemExit("Expected Web3j version was not found in the archive.")
+          versions.write_text(text.replace('web3j = "4.12.0-android"', 'web3j = "4.12.3"', 1))
+
+          build_file = Path("SolForgeStudio/app/build.gradle.kts")
+          text = build_file.read_text()
+          marker = "            excludes += setOf(\n"
+          if text.count(marker) != 1:
+              raise SystemExit("Could not uniquely locate Android resource packaging configuration.")
+          text = text.replace(
+              marker,
+              '            pickFirsts += setOf(\n'
+              '                "META-INF/FastDoubleParser-*",\n'
+              '                "META-INF/io.netty.versions.properties"\n'
+              '            )\n' + marker,
+              1,
+          )
+          dependency_marker = '                "META-INF/DEPENDENCIES",\n'
+          if text.count(dependency_marker) != 1:
+              raise SystemExit("Could not uniquely locate dependency metadata exclusions.")
+          build_file.write_text(text.replace(
+              dependency_marker,
+              dependency_marker + '                "META-INF/INDEX.LIST",\n',
+              1,
+          ))
+          PY
           git add -A
           git commit -m "Unpack Android project from main"
           git push --force origin two

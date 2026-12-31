@@ -30,7 +30,8 @@ enum class StudioTab(val label: String) {
     DAPP("dApp"),
     DEPLOY("Deploy"),
     WALLET("Wallet"),
-    GOOGLE_AI("AI Studio Web")
+    GOOGLE_AI("AI Studio Web"),
+    AUDIO("Audio")
 }
 
 data class ImportedTokenRecord(

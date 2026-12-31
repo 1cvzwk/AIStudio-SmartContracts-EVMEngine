@@ -79,6 +79,7 @@ fun SolForgeStudioApp(viewModel: SolForgeStudioViewModel) {
                                 StudioTab.DEPLOY -> Icons.Default.RocketLaunch
                                 StudioTab.WALLET -> Icons.Default.AccountBalanceWallet
                                 StudioTab.GOOGLE_AI -> Icons.Default.AutoAwesome
+                                StudioTab.AUDIO -> Icons.Default.Headphones
                             }
                             NavigationBarItem(
                                 selected = selected,
@@ -109,6 +110,7 @@ fun SolForgeStudioApp(viewModel: SolForgeStudioViewModel) {
                         StudioTab.DEPLOY -> DeployScreen(ui, viewModel, context)
                         StudioTab.WALLET -> WalletScreen(ui, viewModel, context)
                         StudioTab.GOOGLE_AI -> GoogleAiStudioScreen(ui, viewModel, context)
+                        StudioTab.AUDIO -> AudioBrowserScreen()
                     }
                 }
             }
